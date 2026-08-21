@@ -173,12 +173,21 @@ export default class ObsidianTTSPlugin extends Plugin {
 
   // --- Server directory resolution (requires Obsidian vault info) ---
   private getServerDir(): string {
-    // @ts-ignore - Obsidian internal
-    const adapter = this.app.vault.adapter as any;
-    const base = adapter?.basePath
-      ? path.join(adapter.basePath, ".obsidian", "plugins", "obsidian-tts")
-      : __dirname;
+    // this.manifest.dir is the official Obsidian API for the plugin's
+    // installation directory. It is always correct regardless of the folder
+    // name chosen by the user when cloning/installing the plugin.
+    // Previously this path was hardcoded to "obsidian-tts", which broke
+    // installations where the folder had any other name (e.g. "local-tts").
+    if (this.manifest.dir) {
+      // @ts-ignore - Obsidian internal
+      const adapter = this.app.vault.adapter as any;
+      if (adapter?.basePath) {
+        return path.join(adapter.basePath, this.manifest.dir, "server");
+      }
+    }
 
-    return path.join(base, "server");
+    // Fallback: resolve relative to the compiled main.js bundle.
+    // __dirname points to the plugin root in both dev and production builds.
+    return path.join(__dirname, "server");
   }
 }
